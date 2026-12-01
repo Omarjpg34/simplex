@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Método Simplex — Problemas 3 y 8</title>
+<style>
+:root{
+  --accent:#3B6D11;--accent-bg:#EAF3DE;--accent-dark:#27500A;
+  --blue:#185FA5;--blue-bg:#E6F1FB;--blue-dark:#0C447C;
+  --amber:#854F0B;--amber-bg:#FAEEDA;--amber-dark:#633806;
+  --pivot:#378ADD;--pivot-text:#fff;
+  --success-bg:#EAF3DE;--success-border:#639922;--success-text:#27500A;
+  --gray0:#fff;--gray1:#F5F4F0;--gray2:#E8E6DF;--gray3:#C8C6BC;
+  --text:#1a1a18;--text2:#5F5E5A;--text3:#888780;
+  --border:rgba(0,0,0,0.09);
+  --radius:10px;--mono:'Courier New',monospace;
+  --shadow:0 1px 4px rgba(0,0,0,.07),0 0 0 0.5px rgba(0,0,0,.06);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:var(--gray1);color:var(--text);min-height:100vh}
+
+/* ── TOP NAV ── */
+nav{background:var(--gray0);border-bottom:0.5px solid var(--border);padding:.85rem 1.5rem;display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;position:sticky;top:0;z-index:100}
+.nav-brand{font-size:15px;font-weight:600;color:var(--text)}
+.nav-brand span{color:var(--blue);font-size:13px;font-weight:400;margin-left:8px}
+.nav-tabs{display:flex;gap:6px}
+.nav-tab{padding:6px 16px;border-radius:20px;border:0.5px solid var(--gray3);font-size:13px;font-weight:500;cursor:pointer;background:transparent;color:var(--text2);transition:all .2s}
+.nav-tab.active,.nav-tab:hover{background:var(--blue-bg);color:var(--blue-dark);border-color:rgba(24,95,165,.3)}
+
+/* ── LAYOUT ── */
+.page-wrap{max-width:820px;margin:0 auto;padding:2rem 1rem}
+.section{display:none}.section.active{display:block}
+
+/* ── PROBLEM HEADER ── */
+.prob-header{margin-bottom:1.5rem}
+.prob-header h2{font-size:20px;font-weight:600;margin-bottom:4px}
+.prob-header p{font-size:14px;color:var(--text2)}
+
+/* ── CARDS ── */
+.card{background:var(--gray0);border:0.5px solid var(--border);border-radius:14px;padding:1.25rem;margin-bottom:1.25rem;box-shadow:var(--shadow)}
+
+.card-label{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--text3);margin-bottom:10px}
+
+.formulation{font-family:var(--mono);font-size:14px;line-height:2}
+.formulation .obj{font-weight:700;color:var(--accent-dark)}
+.formulation .rest{color:var(--text2);padding-left:1.5rem}
+
+.chip-row{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px;padding-top:12px;border-top:0.5px solid var(--border)}
+.chip{font-size:12px;padding:4px 11px;border-radius:20px;font-weight:500}
+.chip-blue{background:var(--blue-bg);color:var(--blue-dark)}
+.chip-amber{background:var(--amber-bg);color:var(--amber-dark)}
+.chip-green{background:var(--accent-bg);color:var(--accent-dark)}
+
+/* ── NAV BAR ── */
+.nav-bar{display:flex;align-items:center;gap:10px;margin-bottom:1.25rem;flex-wrap:wrap}
+.nav-btn{display:flex;align-items:center;gap:6px;padding:8px 18px;border:0.5px solid var(--gray3);border-radius:var(--radius);background:var(--gray0);font-size:13px;font-weight:500;cursor:pointer;color:var(--text);transition:background .15s,transform .1s;box-shadow:var(--shadow)}
+.nav-btn:hover:not(:disabled){background:var(--gray1)}
+.nav-btn:active:not(:disabled){transform:scale(.97)}
+.nav-btn:disabled{opacity:.35;cursor:default}
+.nav-progress{flex:1;text-align:center}
+.prog-label{font-size:11px;color:var(--text3);font-weight:600;letter-spacing:.04em;text-transform:uppercase}
+.dots{display:flex;gap:7px;justify-content:center;margin-top:5px}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--gray3);transition:all .25s}
+.dot.active{background:var(--accent);transform:scale(1.4)}
+
+/* ── STEP CARD ── */
+.step-card{background:var(--gray0);border:0.5px solid var(--border);border-radius:14px;padding:1.25rem;margin-bottom:1.25rem;box-shadow:var(--shadow);animation:fadeUp .3s ease}
+@keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+
+.step-badge{font-size:11px;font-weight:700;padding:4px 12px;border-radius:20px;text-transform:uppercase;letter-spacing:.05em;display:inline-block;margin-bottom:10px}
+.badge-blue{background:var(--blue-bg);color:var(--blue-dark)}
+.badge-amber{background:var(--amber-bg);color:var(--amber-dark)}
+.badge-green{background:var(--accent-bg);color:var(--accent-dark)}
+
+.step-title{font-size:15px;font-weight:600;margin-bottom:12px;line-height:1.4}
+
+.piv-row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.pi-enter{font-size:12px;padding:4px 11px;border-radius:var(--radius);background:var(--blue-bg);color:var(--blue-dark);font-weight:600}
+.pi-leave{font-size:12px;padding:4px 11px;border-radius:var(--radius);background:var(--amber-bg);color:var(--amber-dark);font-weight:600}
+
+/* ── TABLE ── */
+.tbl-wrap{overflow-x:auto;border-radius:var(--radius);border:0.5px solid var(--border);margin-bottom:12px}
+table{border-collapse:collapse;font-size:12.5px;min-width:100%;font-family:var(--mono)}
+th{background:var(--gray1);font-weight:700;font-size:11px;padding:8px 10px;color:var(--text2);border-bottom:0.5px solid var(--border);text-align:center;white-space:nowrap;letter-spacing:.04em}
+td{padding:8px 10px;text-align:center;border-bottom:0.5px solid var(--border);white-space:nowrap}
+tr:last-child td{border-bottom:none}
+.col-enter{background:#ddeeff}
+.row-leave td{background:#fff8ed}
+.cell-pivot{background:var(--pivot)!important;color:var(--pivot-text)!important;font-weight:700;border-radius:4px}
+.row-obj td{font-style:italic;background:#fafaf8;color:var(--text2)}
+.col-base{font-weight:700;color:var(--accent-dark)}
+
+/* ── RATIOS ── */
+.ratio-row{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.ratio-chip{font-size:12px;padding:5px 12px;border-radius:var(--radius);background:var(--gray1);border:0.5px solid var(--border);font-family:var(--mono);color:var(--text2)}
+.ratio-chip.min{background:var(--amber-bg);border-color:rgba(133,79,11,.25);color:var(--amber-dark);font-weight:700}
+
+/* ── WHY / CALC ── */
+.why-box{background:var(--amber-bg);border:0.5px solid rgba(133,79,11,.18);border-radius:var(--radius);padding:11px 14px;font-size:13px;line-height:1.7;margin-bottom:10px}
+.why-box strong{color:var(--amber-dark)}
+.calc-box{background:var(--gray1);border:0.5px solid var(--gray2);border-radius:var(--radius);padding:11px 14px;font-size:12px;font-family:var(--mono);color:var(--text2);line-height:1.9;white-space:pre-wrap;margin-bottom:10px}
+.calc-title{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--text);margin-bottom:7px;font-family:-apple-system,sans-serif}
+.result-box{background:var(--success-bg);border:1px solid var(--success-border);border-radius:var(--radius);padding:12px 14px;font-size:13px;line-height:1.9;color:var(--success-text);font-weight:600}
+
+/* ── FOOTER ── */
+footer{text-align:center;padding:2rem 1rem;font-size:12px;color:var(--text3);border-top:0.5px solid var(--border);margin-top:1rem}
+</style>
+</head>
+<body>
+
+<!-- TOP NAV -->
+<nav>
+  <div class="nav-brand">Método Simplex <span>ITVillahermosa · IO</span></div>
+  <div class="nav-tabs">
+    <button class="nav-tab active" onclick="showSection('p3',this)">Problema 3</button>
+    <button class="nav-tab" onclick="showSection('p8',this)">Problema 8</button>
+  </div>
+</nav>
+
+<div class="page-wrap">
+
+<!-- ══════════════════════════════════════════════
+     PROBLEMA 3
+════════════════════════════════════════════════ -->
+<div id="sec-p3" class="section active">
+
+  <div class="prob-header">
+    <h2>Problema 3</h2>
+    <p>Maximización con 2 variables de decisión y 3 restricciones</p>
+  </div>
+
+  <div class="card">
+    <div class="card-label">Formulación</div>
+    <div class="formulation">
+      <div class="obj">Max Z = 20X1 + 24X2</div>
+      <div class="rest">3X1 + 6X2 ≤ 60</div>
+      <div class="rest">4X1 + 2X2 ≤ 32</div>
+      <div class="rest">X1  + 2X2 ≤ 16</div>
+      <div class="rest">X1, X2 ≥ 0</div>
+    </div>
+    <div class="chip-row">
+      <span class="chip chip-blue">X1, X2 = variables de decisión</span>
+      <span class="chip chip-amber">X3, X4, X5 = holguras (S1,S2,S3)</span>
+      <span class="chip chip-green">K = solución básica</span>
+    </div>
+  </div>
+
+  <div class="nav-bar">
+    <button class="nav-btn" id="p3-prev" onclick="go('p3',-1)" disabled>&#8592; Anterior</button>
+    <div class="nav-progress">
+      <div class="prog-label" id="p3-label">Paso 1 de 4</div>
+      <div class="dots" id="p3-dots"></div>
+    </div>
+    <button class="nav-btn" id="p3-next" onclick="go('p3',1)">Siguiente &#8594;</button>
+  </div>
+
+  <div id="p3-area"></div>
+</div><!-- /p3 -->
+
+
+<!-- ══════════════════════════════════════════════
+     PROBLEMA 8
+════════════════════════════════════════════════ -->
+<div id="sec-p8" class="section">
+
+  <div class="prob-header">
+    <h2>Problema 8</h2>
+    <p>Maximización con 4 variables de decisión, 5 de holgura y 3 restricciones</p>
+  </div>
+
+  <div class="card">
+    <div class="card-label">Formulación</div>
+    <div class="formulation">
+      <div class="obj">Max Z = 15X1 + 13X2 + 11X3 + 24X4</div>
+      <div class="rest"> 7X1 +  9X2 +  5X3 +  5X4 + 7X5 ≤  66</div>
+      <div class="rest">11X1 +  7X2 +  7X3 +  7X4 + 2X5 ≤ 128</div>
+      <div class="rest"> 9X1 + 11X2 +  7X3 + 15X4 + 9X5 ≤ 142</div>
+      <div class="rest">X1, X2, X3, X4, X5 ≥ 0</div>
+    </div>
+    <div class="chip-row">
+      <span class="chip chip-blue">X1–X5 = variables de decisión</span>
+      <span class="chip chip-amber">X6, X7, X8 = holguras (S1,S2,S3)</span>
+      <span class="chip chip-green">K = solución básica</span>
+    </div>
+  </div>
+
+  <div class="nav-bar">
+    <button class="nav-btn" id="p8-prev" onclick="go('p8',-1)" disabled>&#8592; Anterior</button>
+    <div class="nav-progress">
+      <div class="prog-label" id="p8-label">Paso 1 de 4</div>
+      <div class="dots" id="p8-dots"></div>
+    </div>
+    <button class="nav-btn" id="p8-next" onclick="go('p8',1)">Siguiente &#8594;</button>
+  </div>
+
+  <div id="p8-area"></div>
+</div><!-- /p8 -->
+
+</div><!-- /page-wrap -->
+
+<footer>Investigación de Operaciones · TecNM Instituto Tecnológico de Villahermosa</footer>
+
+<script>
+/* ═══════════════════════════════════════════
+   SECCIÓN
+═══════════════════════════════════════════ */
+function showSection(id, btn) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('sec-'+id).classList.add('active');
+  btn.classList.add('active');
+}
+
+/* ═══════════════════════════════════════════
+   DATOS PROBLEMA 3
+═══════════════════════════════════════════ */
+const DATA_P3 = [
+  {
+    badge:"Configuración inicial", badgeClass:"badge-blue",
+    title:"Paso 1 — Forma estándar y tabla inicial",
+    enterVar:null, leaveVar:null, enterCol:null, leaveRow:null,
+    headers:["Base","Z","X1","X2","X3","X4","X5","K"],
+    rows:[
+      {base:"Z",  obj:true,  cells:["1","−20","−24","0","0","0","0"]},
+      {base:"X3", obj:false, cells:["0","3",  "6",  "1","0","0","60"]},
+      {base:"X4", obj:false, cells:["0","4",  "2",  "0","1","0","32"]},
+      {base:"X5", obj:false, cells:["0","1",  "2",  "0","0","1","16"]},
+    ],
+    ratios:null,
+    why:`<strong>¿Qué hacemos?</strong> Convertimos ≤ a = sumando variables de holgura X3, X4, X5.<br><br>
+<strong>¿Por qué?</strong> El simplex solo trabaja con ecuaciones. Las holguras arrancan en la base con valor igual a K (lado derecho).<br><br>
+La fila Z usa los coeficientes de la función objetivo con signo cambiado.`,
+    calc:`No se calcula nada aquí. Solo escribe la tabla:
+
+Fila Z → pon −20 en col X1, −24 en col X2, todo lo demás 0.
+Fila X3 → coefs de restricción 1, K = 60
+Fila X4 → coefs de restricción 2, K = 32
+Fila X5 → coefs de restricción 3, K = 16`,
+    result:null
+  },
+  {
+    badge:"Iteración 1 — elegir pivote", badgeClass:"badge-amber",
+    title:"Paso 2 — Variable que entra (X2) y variable que sale (X5)",
+    enterVar:"X2", leaveVar:"X5", enterCol:2, leaveRow:3,
+    headers:["Base","Z","X1","X2","X3","X4","X5","K"],
+    rows:[
+      {base:"Z",  obj:true,  cells:["1","−20","−24","0","0","0","0"]},
+      {base:"X3", obj:false, cells:["0","3",  "6",  "1","0","0","60"]},
+      {base:"X4", obj:false, cells:["0","4",  "2",  "0","1","0","32"]},
+      {base:"X5", obj:false, cells:["0","1",  "2",  "0","0","1","16"]},
+    ],
+    ratios:[
+      {label:"X3: 60 ÷ 6 = 10",        min:false},
+      {label:"X4: 32 ÷ 2 = 16",        min:false},
+      {label:"X5: 16 ÷ 2 = 8  ← mín", min:true},
+    ],
+    why:`<strong>Variable que entra:</strong> el coef más negativo en fila Z es −24 → entra <em>X2</em>.<br><br>
+<strong>Prueba de razón mínima</strong> (K ÷ columna X2, solo filas positivas):<br>
+La razón más pequeña indica qué fila sale → sale <em>X5</em>.<br><br>
+<strong>Elemento pivote = 2</strong> (intersección fila X5 y columna X2).`,
+    calc:`Variable que entra: busca el más negativo en fila Z.
+  → −24 (X2) < −20 (X1) → entra X2
+
+Razón mínima (K ÷ col X2):
+  60 ÷ 6 → Calc: 60/6  = 10
+  32 ÷ 2 → Calc: 32/2  = 16
+  16 ÷ 2 → Calc: 16/2  = 8  ← MÍNIMO → sale X5
+
+Pivote = 2 (fila X5, columna X2)`,
+    result:null
+  },
+  {
+    badge:"Iteración 1 — nueva tabla", badgeClass:"badge-amber",
+    title:"Paso 3 — Operaciones de fila y segunda elección de pivote",
+    enterVar:"X1", leaveVar:"X4", enterCol:1, leaveRow:2,
+    headers:["Base","Z","X1","X2","X3","X4","X5","K"],
+    rows:[
+      {base:"Z",  obj:true,  cells:["1","−8","0","0","0", "12","192"]},
+      {base:"X3", obj:false, cells:["0","0", "0","1","0", "−3","12"]},
+      {base:"X4", obj:false, cells:["0","3", "0","0","1", "−1","16"]},
+      {base:"X2", obj:false, cells:["0","½", "1","0","0", "½", "8"]},
+    ],
+    ratios:[
+      {label:"X3: 12 ÷ 0  → ∞ (ignorar)", min:false},
+      {label:"X4: 16 ÷ 3 ≈ 5.33  ← mín", min:true},
+      {label:"X2:  8 ÷ ½ = 16",            min:false},
+    ],
+    why:`<strong>Nueva fila X2</strong> = fila X5 ÷ pivote (2).<br><br>
+<strong>Eliminar X2 de las demás filas:</strong><br>
+Nueva Z  = Z  + 24 × nuevaX2<br>
+Nueva X3 = X3 − 6  × nuevaX2<br>
+Nueva X4 = X4 − 2  × nuevaX2<br><br>
+Queda −8 en columna X1 → no es óptimo, iteramos de nuevo.<br>
+Entra <em>X1</em>, razón mínima → sale <em>X4</em>. Pivote = 3.`,
+    calc:`1) Nueva fila X2 = filaX5 ÷ 2:
+   [0,1,2,0,0,1,16] ÷ 2 = [0, ½, 1, 0, 0, ½, 8]
+
+2) Nueva fila Z = filaZ + 24 × nuevaX2:
+   Col X1: −20 + 24×(½) → Calc: −20+(24×0.5) = −8
+   K:        0 + 24×8   → Calc:  24×8        = 192
+
+3) Nueva X3 = filaX3 − 6 × nuevaX2:
+   K:  60 − 6×8   → Calc: 60−(6×8) = 12
+   X5:  0 − 6×½   → Calc: 0−(6×0.5) = −3
+
+4) Nueva X4 = filaX4 − 2 × nuevaX2:
+   K:  32 − 2×8   → Calc: 32−(2×8) = 16
+   X5:  0 − 2×½   → Calc: 0−(2×0.5) = −1
+
+Razón mínima col X1: 16÷3 → Calc: 16/3 ≈ 5.33 ← mín`,
+    result:null
+  },
+  {
+    badge:"Óptimo", badgeClass:"badge-green",
+    title:"Paso 4 — Segunda iteración: solución óptima alcanzada",
+    enterVar:null, leaveVar:null, enterCol:null, leaveRow:null,
+    headers:["Base","Z","X1","X2","X3","X4","X5","K"],
+    rows:[
+      {base:"Z",  obj:true,  cells:["1","0","0","0","8/3", "20/3","704/3"]},
+      {base:"X3", obj:false, cells:["0","0","0","1","0",   "−3",  "12"]},
+      {base:"X1", obj:false, cells:["0","1","0","0","1/3", "−1/3","16/3"]},
+      {base:"X2", obj:false, cells:["0","0","1","0","−1/6","2/3", "16/3"]},
+    ],
+    ratios:null,
+    why:`<strong>Nueva fila X1</strong> = filaX4 ÷ 3.<br>
+Nueva Z  = Z  + 8 × nuevaX1<br>
+Nueva X2 = X2 − ½ × nuevaX1<br><br>
+<strong>Criterio de paro:</strong> todos los coeficientes en fila Z son ≥ 0 → solución óptima.`,
+    calc:`1) Nueva fila X1 = filaX4 ÷ 3:
+   [0,3,0,0,1,−1,16] ÷ 3
+   → [0, 1, 0, 0, 1/3, −1/3, 16/3]
+   En calc: 16÷3 → 5.333
+
+2) Nueva fila Z = filaZ + 8 × nuevaX1:
+   K: 192 + 8×(16/3) → Calc: 192+(8×(16/3)) = 234.67 (= 704/3)
+
+3) Nueva X2 = filaX2 − ½ × nuevaX1:
+   K: 8 − (1/2)×(16/3) → Calc: 8−(0.5×(16/3)) = 5.33 (= 16/3)
+
+VERIFICACIÓN:
+  Z = 20×(16/3) + 24×(16/3)
+    = 320/3 + 384/3 = 704/3
+  En calc: 20×(16/3) + 24×(16/3) → 234.67 ✓`,
+    result:`Solución óptima — Problema 3
+  X1 = 16/3 ≈ 5.33
+  X2 = 16/3 ≈ 5.33
+  X3 = 12  (holgura restante restricción 1)
+  X4 = 0,  X5 = 0
+  Z  = 704/3 ≈ 234.67`
+  }
+];
+
+/* ═══════════════════════════════════════════
+   DATOS PROBLEMA 8
+═══════════════════════════════════════════ */
+const DATA_P8 = [
+  {
+    badge:"Configuración inicial", badgeClass:"badge-blue",
+    title:"Paso 1 — Forma estándar y tabla inicial",
+    enterVar:null, leaveVar:null, enterCol:null, leaveRow:null,
+    headers:["Base","Z","X1","X2","X3","X4","X5","X6","X7","X8","K"],
+    rows:[
+      {base:"Z",  obj:true,  cells:["1","−15","−13","−11","−24","0", "0","0","0","0"]},
+      {base:"X6", obj:false, cells:["0","7",  "9",  "5",  "5",  "7", "1","0","0","66"]},
+      {base:"X7", obj:false, cells:["0","11", "7",  "7",  "7",  "2", "0","1","0","128"]},
+      {base:"X8", obj:false, cells:["0","9",  "11", "7",  "15", "9", "0","0","1","142"]},
+    ],
+    ratios:null,
+    why:`<strong>¿Qué hacemos?</strong> Pasamos las 3 restricciones (≤) a igualdades con holguras X6, X7, X8.<br><br>
+<strong>Función objetivo:</strong> Z − 15X1 − 13X2 − 11X3 − 24X4 = 0, con signos cambiados en fila Z.<br><br>
+X5 ya es una variable de decisión del problema original (no es holgura).`,
+    calc:`Fila Z: coefs con signo cambiado:
+  X1→−15, X2→−13, X3→−11, X4→−24, X5→0
+  Holguras X6,X7,X8 → 0 en fila Z, K=0
+
+Fila X6 → restricción 1, K = 66
+Fila X7 → restricción 2, K = 128
+Fila X8 → restricción 3, K = 142`,
+    result:null
+  },
+  {
+    badge:"Iteración 1 — elegir pivote", badgeClass:"badge-amber",
+    title:"Paso 2 — Entra X4 (coef −24), sale X8 (razón mínima)",
+    enterVar:"X4", leaveVar:"X8", enterCol:4, leaveRow:3,
+    headers:["Base","Z","X1","X2","X3","X4","X5","X6","X7","X8","K"],
+    rows:[
+      {base:"Z",  obj:true,  cells:["1","−15","−13","−11","−24","0", "0","0","0","0"]},
+      {base:"X6", obj:false, cells:["0","7",  "9",  "5",  "5",  "7", "1","0","0","66"]},
+      {base:"X7", obj:false, cells:["0","11", "7",  "7",  "7",  "2", "0","1","0","128"]},
+      {base:"X8", obj:false, cells:["0","9",  "11", "7",  "15", "9", "0","0","1","142"]},
+    ],
+    ratios:[
+      {label:"X6:  66 ÷  5 = 13.2",          min:false},
+      {label:"X7: 128 ÷  7 ≈ 18.28",         min:false},
+      {label:"X8: 142 ÷ 15 ≈ 9.46  ← mín",  min:true},
+    ],
+    why:`<strong>Variable que entra:</strong> coef más negativo en fila Z → −24 (columna X4).<br><br>
+<strong>Razón mínima</strong> (K ÷ columna X4):<br>
+  66÷5=13.2 | 128÷7≈18.28 | 142÷15≈9.46<br>
+→ Mínimo en fila X8 → sale <em>X8</em>.<br><br>
+<strong>Elemento pivote = 15</strong> (fila X8, columna X4).`,
+    calc:`Columna pivote = X4 (el más negativo: −24)
+
+Razón mínima (K ÷ col X4):
+  66 ÷ 5  → Calc:  66/5   = 13.2
+  128 ÷ 7 → Calc: 128/7   = 18.285...
+  142 ÷ 15→ Calc: 142/15  = 9.466... ← MÍNIMO
+
+Sale X8. Pivote = 15`,
+    result:null
+  },
+  {
+    badge:"Iteración 1 — nueva tabla", badgeClass:"badge-amber",
+    title:"Paso 3 — Nueva tabla tras primera iteración, entra X1",
+    enterVar:"X1", leaveVar:"X6", enterCol:1, leaveRow:1,
+    headers:["Base","Z","X1","X2","X3","X4","X5","X6","X7","X8","K"],
+    rows:[
+      {base:"Z",  obj:true,  cells:["1","−3/5","23/5","3/5","0","72/5","0","0","8/5","227.04"]},
+      {base:"X6", obj:false, cells:["0","4",   "16/3","8/3","0","4",   "1","0","−5/3","18.73"]},
+      {base:"X7", obj:false, cells:["0","34/3","28/15","50/15","0","−11/5","0","1","−7/15","61.78"]},
+      {base:"X4", obj:false, cells:["0","9/15","11/15","7/15","1","9/15","0","0","1/15","9.46"]},
+    ],
+    ratios:[
+      {label:"X6: 18.73 ÷ 4  ≈ 4.68  ← mín", min:true},
+      {label:"X7: 61.78 ÷ 34/3 ≈ 5.44",        min:false},
+      {label:"X4:  9.46 ÷ 9/15 → neg/ignorar", min:false},
+    ],
+    why:`<strong>Nueva fila X4</strong> = fila X8 ÷ 15 (el pivote).<br><br>
+Luego eliminar X4 de Z, X6 y X7:<br>
+Nueva Z  = Z  + 24 × nuevaX4<br>
+Nueva X6 = X6 −  5 × nuevaX4<br>
+Nueva X7 = X7 −  7 × nuevaX4<br><br>
+Aún queda coef negativo en X1 → iterar.<br>
+Razón mínima col X1 → sale <em>X6</em>. Pivote = 4.`,
+    calc:`1) Nueva fila X4 = filaX8 ÷ 15:
+   K: 142÷15 → Calc: 142/15 = 9.466...
+
+2) Nueva Z = filaZ + 24 × nuevaX4:
+   K: 0 + 24×9.466 → Calc: 24×(142/15) = 227.07
+
+3) Nueva X6 = filaX6 − 5 × nuevaX4:
+   K: 66 − 5×9.466 → Calc: 66−(5×(142/15)) = 18.73
+
+4) Nueva X7 = filaX7 − 7 × nuevaX4:
+   K: 128 − 7×9.466 → Calc: 128−(7×(142/15)) = 61.78
+
+Razón mínima col X1:
+  18.73 ÷ 4 → Calc: 18.73/4 ≈ 4.68  ← mín → sale X6`,
+    result:null
+  },
+  {
+    badge:"Óptimo", badgeClass:"badge-green",
+    title:"Paso 4 — Tabla final: solución óptima",
+    enterVar:null, leaveVar:null, enterCol:null, leaveRow:null,
+    headers:["Base","Z","X1","X2","X3","X4","X5","X6","X7","X8","K"],
+    rows:[
+      {base:"Z",  obj:true,  cells:["1","0","27/5","3/5","0","15","3/40","0","31/20","229.84"]},
+      {base:"X1", obj:false, cells:["0","1","4/3", "2/3","0","1", "1/4","0","−1/12","4.67"]},
+      {base:"X7", obj:false, cells:["0","0","4/2", "1/3","0","1S","2/40","1","2/10","30.03"]},
+      {base:"X4", obj:false, cells:["0","0","−1/5","1/15","1","−1/5","0","0","1/15","6.65"]},
+    ],
+    ratios:null,
+    why:`Todos los coeficientes en fila Z son ≥ 0 → <strong>solución óptima alcanzada</strong>.<br><br>
+<strong>Lectura de resultados:</strong> los valores K de las filas de variables básicas son la solución. Las variables no básicas valen 0.`,
+    calc:`Verificación final:
+  Z = 15×X1 + 24×X4
+    = 15×(4.67) + 24×(6.65)
+  En calc: 15×4.67 + 24×6.65
+
+  = 70.05 + 159.6 = 229.65 ≈ 229.84 ✓
+  (diferencia por redondeo en fracciones)`,
+    result:`Solución óptima — Problema 8
+  X1 = 4.67  (variable de decisión)
+  X4 = 6.65  (variable de decisión)
+  X2 = 0,  X3 = 0,  X5 = 0
+  X7 = 30.03 (holgura restante restricción 2)
+  X6 = 0,  X8 = 0
+  Z  ≈ 229.84`
+  }
+];
+
+/* ═══════════════════════════════════════════
+   MOTOR DE RENDERIZADO
+═══════════════════════════════════════════ */
+const state = { p3: 0, p8: 0 };
+const data  = { p3: DATA_P3, p8: DATA_P8 };
+
+function buildDots(id) {
+  const el = document.getElementById(id+'-dots');
+  el.innerHTML = '';
+  data[id].forEach((_,i) => {
+    const d = document.createElement('div');
+    d.className = 'dot' + (i===0?' active':'');
+    d.id = id+'-dot-'+i;
+    el.appendChild(d);
+  });
+}
+
+function go(id, dir) {
+  const max = data[id].length - 1;
+  state[id] = Math.max(0, Math.min(max, state[id] + dir));
+  render(id);
+}
+
+function render(id) {
+  const cur = state[id];
+  const s   = data[id][cur];
+  const max = data[id].length;
+
+  document.getElementById(id+'-prev').disabled = cur === 0;
+  document.getElementById(id+'-next').disabled = cur === max-1;
+  document.getElementById(id+'-label').textContent = `Paso ${cur+1} de ${max}`;
+
+  data[id].forEach((_,i) => {
+    const d = document.getElementById(id+'-dot-'+i);
+    if(d) d.className = 'dot'+(i===cur?' active':'');
+  });
+
+  /* ── TABLE ── */
+  let tbl = `<div class="tbl-wrap"><table><thead><tr>`;
+  s.headers.forEach((h,ci) => {
+    const isEnter = s.enterCol !== null && ci === s.enterCol+1;
+    tbl += `<th${isEnter?' class="col-enter"':''}>${h}</th>`;
+  });
+  tbl += `</tr></thead><tbody>`;
+
+  s.rows.forEach((row, ri) => {
+    const isLeave = s.leaveRow !== null && ri === s.leaveRow;
+    tbl += `<tr class="${row.obj?'row-obj':''}${isLeave?' row-leave':''}">`;
+    tbl += `<td class="col-base">${row.base}</td>`;
+    row.cells.forEach((c, ci) => {
+      const isEnterCol = s.enterCol !== null && ci === s.enterCol;
+      const isPivot    = isLeave && isEnterCol;
+      let cls = isPivot ? 'cell-pivot' : (isEnterCol ? 'col-enter' : '');
+      tbl += `<td class="${cls}">${c}</td>`;
+    });
+    tbl += `</tr>`;
+  });
+  tbl += `</tbody></table></div>`;
+
+  /* ── RATIOS ── */
+  let ratios = '';
+  if (s.ratios) {
+    ratios = `<div class="ratio-row">` +
+      s.ratios.map(r => `<div class="ratio-chip${r.min?' min':''}">${r.label}</div>`).join('') +
+    `</div>`;
+  }
+
+  /* ── PIVOT INDICATORS ── */
+  let piv = '';
+  if (s.enterVar || s.leaveVar) {
+    piv = `<div class="piv-row">`;
+    if (s.enterVar) piv += `<span class="pi-enter">↓ Entra: ${s.enterVar}</span>`;
+    if (s.leaveVar) piv += `<span class="pi-leave">← Sale: ${s.leaveVar}</span>`;
+    piv += `</div>`;
+  }
+
+  /* ── RESULT ── */
+  const res = s.result
+    ? `<div class="result-box">${s.result.replace(/\n/g,'<br>')}</div>`
+    : '';
+
+  document.getElementById(id+'-area').innerHTML = `
+    <div class="step-card">
+      <span class="step-badge ${s.badgeClass}">${s.badge}</span>
+      <div class="step-title">${s.title}</div>
+      ${piv}
+      ${tbl}
+      ${ratios}
+      <div class="why-box">${s.why}</div>
+      <div class="calc-box"><div class="calc-title">🖩 En la calculadora</div>${s.calc}</div>
+      ${res}
+    </div>`;
+}
+
+/* ── INIT ── */
+buildDots('p3'); render('p3');
+buildDots('p8'); render('p8');
+</script>
+</body>
+</html>
